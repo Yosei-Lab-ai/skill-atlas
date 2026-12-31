@@ -10,6 +10,23 @@ The demo uses eight fictional skills and sample counts. It cannot read your loca
 
 デモの8種類のスキルと件数は架空です。デモは端末の履歴を読みません。「よく使った順」で、Codex・Claude Code・AGY（Antigravity）の統合ランキングとAI別のランキングを切り替えられます。
 
+## Compare and diagnose / 比較と診断ラボ
+
+Open a card, choose the agent, then select **Compare** or **Diagnose**. The two tabs count individual skill copies, so their totals can exceed the guide's grouped count.
+
+カードから対象AIの「比較する」「診断する」を選べます。比較と診断では同名でもAIごとの記録を分けるため、図鑑より件数が多くなる場合があります。
+
+- **Compare** checks versions and text fingerprints across agents. The first scan saves a local inventory per agent. Later scans show additions, changes and missing entries. Missing does not mean deleted. Versions describe the current installation, including when viewing a past year.
+  - **比較**ではAIごとの同名スキルの版番号と手順書の本文を照合します。初回に配置一覧を端末内に保存し、次回から新着・変更・未検出を表示します。未検出でも削除されたとは限りません。過去の年を指定しても、版は現在の配置を使います。
+- **Blind A/B** suggests up to three similar descriptions per agent. Paste answers to the same request, shuffle and pick one. The demo has sample answers for Meeting notes and Weekly brief. Reloading clears drafts and preferences.
+  - **匿名比較**では同じAI内の説明文が近い候補を最大3件提示します。同じ依頼への回答を貼り付け、順序を混ぜて選ぶとスキル名が分かります。デモでは議事録作成と週報作成の架空の回答を試せます。再読み込みで入力と選択は消えます。
+- **Lab** separates recorded evidence (L1), ranked hypotheses from 11 causes (L2) and an opt-in worksheet for a single-variable comparison (L3). No API calls, skill edits or deletions. Results are cleared when you leave or change the plan.
+  - **診断ラボ**ではL1で記録を確認し、L2で11原因のうち上位3候補と改善案を読み、L3で承認後に1条件だけ変えた結果を記入します。外部AIの実行、スキルの変更・削除は行いません。条件変更や移動で実験欄は消えます。
+
+Trigger source is inferred. A correction signal means a correction phrase occurred in the first 300 characters of a follow-up user message. It is not a failure rate. The latest observed Claude Code list can show full or shortened descriptions, or an absent skill. Unknown coverage remains unmeasured.
+
+発動元は推定です。是正シグナルは、確認できた次の本人入力の冒頭300文字に訂正語があった件数です。失敗率ではありません。Claude Codeで最後に観測できた一覧では、全文提示・途中省略・未提示を区別します。記録がないものは未計測です。
+
 ## Install as a skill / スキルとして導入する
 
 Extract a fresh ZIP. Copy the entire extracted folder to **one** location below and name it `skill-atlas`. The file at the destination must be `skill-atlas/SKILL.md`, with `scripts/` and `assets/` beside it. Skip any existing `private/` folder when copying. Start a new session and ask “Use skill-atlas to show my AGY skills for this year.”
@@ -69,7 +86,7 @@ AGYの手元追加分に作者や配布元の根拠がない場合は「自作�
 - The combined view groups skills by name, even across different versions. One request sent to two agents counts twice. A request involving several skills counts once for each skill.
   - 統合表示では版が異なっても同じ名前をまとめます。2つのAIに依頼すると2件です。複数のスキルを使った場合は各スキルに1件ずつ加算します。
 - Missing, unsupported or compressed logs can leave gaps. A dash means no usable record. Open **How requests are counted** to check file coverage. Built-in commands are excluded from this release.
-  - 履歴の削除、未対応の形式、圧縮などで集計が欠ける場合があります。「—」は記録なしです。「依頼数の数え方」で読み取れたファイル数を確認できます。初版は組み込みコマンドを除いています。
+  - 履歴の削除、未対応の形式、圧縮などで集計が欠ける場合があります。「—」は記録なしです。「依頼数の数え方」で読み取れたファイル数を確認できます。この版では組み込みコマンドを除いています。
 
 ## Privacy / プライバシー
 
@@ -85,6 +102,9 @@ Rebuild the fictional demo and run offline tests / 架空データのデモを�
 python3 scripts/atlas.py --demo
 python3 scripts/test_atlas.py
 ```
+
+Optional UI checks use Playwright with Chromium and WebKit: `python3 scripts/test_insights.py`.
+追加の画面テストはPlaywrightのChromiumとWebKitで実行します。
 
 [MIT License / MITライセンス](LICENSE) · 妖精商会
 

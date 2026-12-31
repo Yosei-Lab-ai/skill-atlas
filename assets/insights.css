@@ -1,0 +1,37 @@
+[hidden]{display:none!important}
+nav{grid-template-columns:repeat(4,1fr)}
+nav button{padding:10px 3px;line-height:1.35}
+#desk{margin:18px auto;max-width:980px}
+.panel,.bridge{background:white;border:1px solid #d6e0eb;padding:18px;border-radius:17px;margin:12px 0}
+.bridge{padding:12px;background:#f4f8fc}
+.panel h2,.panel h3{line-height:1.35;margin:0 0 12px}
+.panel h2{font-size:21px}
+.panel small,.bridge small{font-size:14px;color:#49607e;margin-top:3px}
+.panel b small{font-weight:500}
+#desk button,.bridge button{font-weight:600;font-size:15px}
+#desk button small,.bridge button small{color:inherit;font-size:13px}
+#desk button:disabled{opacity:.55;cursor:default}
+#desk select,#desk textarea{width:100%;min-width:0}
+#desk textarea{padding:12px;border:1px solid #bfcde0;color:inherit;font:inherit;border-radius:12px;min-height:100px;resize:vertical}
+#desk label{display:block;font-weight:650;margin:10px 0}
+#desk section label>select,#desk textarea{margin-top:5px}
+.flex,.choices{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.copy{margin-top:8px;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px}.copy>div{flex:1 1 160px}.copy+.copy{margin-bottom:8px}
+.tile,.candidate{background:#f2f6fc;border-radius:12px;padding:14px;min-width:0}
+.candidate{margin:10px 0;border-left:4px solid #3567ce}
+.tag{display:inline-block;border-radius:8px;font-size:13px;font-weight:650;padding:6px 9px;background:#dff4f0;color:#0f594e;margin:3px 4px 4px 0}
+.warn{background:#fff1cf;color:#824600}
+.note2{background:#e5efff;border-radius:10px;padding:10px 14px;margin:10px 0}
+.facts{display:grid;gap:1px;background:#dce6f0;border:1px solid #dce6f0;border-radius:12px;overflow:hidden}
+.facts>div{display:grid;grid-template-columns:30% 1fr;gap:8px;background:white;padding:12px}
+#desk summary{font-weight:650;cursor:pointer;padding:10px 0}
+#desk p{margin:9px 0 13px}
+#desk .primary{background:#154bbf;color:white}
+#desk input[type=checkbox]{min-height:0;width:20px;height:20px;vertical-align:middle}
+#desk .pick{display:block;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+#desk .pick b{display:block;margin-bottom:9px}
+#desk .compareOutput{align-items:stretch}
+#desk #actions{scroll-margin-top:10px}
+#desk .mono{white-space:pre-wrap}
+@media(max-width:680px){nav{gap:4px}nav button{font-size:13px}nav button small{font-size:11px}.duo{grid-template-columns:1fr}.panel{padding:13px}.facts>div{grid-template-columns:1fr;gap:2px}.panel h2{font-size:19px}.panel small{font-size:13px}.tile{padding:12px}.choices button{flex:1 1 44%}}

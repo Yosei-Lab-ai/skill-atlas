@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def validate(data):
     if data["demo"]:
         digest = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
-        if digest != "f2c90d73e6143effb9a6697525dba366dbca2d7214b38f1e7e1ebc90a3b4b8da":
+        if digest != "80994642f2c2494fe7ba50525edac0ef774c72d087ce0ea04e5b56650eda5b8b":
             raise ValueError("Unreviewed sample data / デモ用の見本と一致しません")
     agents = {"codex", "claude", "agy"}
     for name, pair in data.get("coverage", {}).items():
@@ -31,8 +31,9 @@ def generate(data):
     def read(name):
         return (ROOT / "assets" / name).read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    parts = {"THEME": read("atlas-diagrams.css"), "DRAW": read("atlas-diagrams.js"), "ROWS": payload}
-    return re.sub(r"/\*(THEME|DRAW|ROWS)\*/", lambda m: parts[m[1]], read("page.html"))
+    parts = {"THEME": read("atlas-diagrams.css"), "DRAW": read("atlas-diagrams.js"), "ROWS": payload,
+             "LABCSS": read("insights.css"), "LABJS": read("insights.js")}
+    return re.sub(r"/\*(THEME|DRAW|ROWS|LABCSS|LABJS)\*/", lambda m: parts[m[1]], read("page.html"))
 
 
 def scan(home, year, own, agents="claude,codex,agy", quiet=False, *, private=None):
@@ -52,7 +53,13 @@ def scan(home, year, own, agents="claude,codex,agy", quiet=False, *, private=Non
         if s["kind"] != "skill":
             continue
         name = s["name"]
-        rows.append(dict(name=name, agent=s["agent"], origin="own" if name in own else s["origin"],
+        usage = s.get("uses") or {}
+        rows.append(dict(id=s["id"], version=s.get("version"), fingerprint=s.get("hash"),
+                         plugin=s.get("plugin"), similar=s["similar"], listing=s["listing"],
+                         same_name=s["same_name"], peers=[p["name"] for p in s["with"]],
+                         by=usage.get("by") if usage.get("total") else None,
+                         after=usage.get("after") if usage.get("total") else None,
+                         name=name, agent=s["agent"], origin="own" if name in own else s["origin"],
                          inferred=name not in own and s.get("origin_reason") == "user_install_inferred",
                          desc=(s.get("description") or "")[:500], gone=s["status"] == "gone",
                          project=s["place"] == "project",
@@ -60,6 +67,28 @@ def scan(home, year, own, agents="claude,codex,agy", quiet=False, *, private=Non
     coverage = {a["id"]: [a["coverage"][k] for k in ("files_read", "files_seen")]
                 for a in result["agents"]}
     return dict(rows=rows, year=year, demo=False, coverage=coverage)
+
+
+def compare_inventory(data, cache):
+    """Compare installed copies only, independently for each selected agent."""
+    data.update(changes=[], baselines=[])
+    snapshots = {}
+    for agent in data["coverage"]:
+        path = cache / (agent + "-inventory.json")
+        current = {r["id"]: [r["name"], r["version"], r["fingerprint"]]
+                   for r in data["rows"] if r["agent"] == agent and not r["gone"]}
+        snapshots[path] = current
+        previous = collect.C.read_json(path)
+        if not isinstance(previous, dict) or not all(
+                isinstance(v, list) and len(v) == 3 for v in previous.values()):
+            continue
+        data["baselines"].append(agent)
+        for key in sorted(previous.keys() | current.keys()):
+            if current.get(key) == previous.get(key):
+                continue
+            kind = "missing" if key not in current else "added" if key not in previous else "changed"
+            data["changes"].append(dict(agent=agent, name=(current.get(key) or previous[key])[0], kind=kind))
+    return snapshots
 
 
 def main():
@@ -90,7 +119,10 @@ def main():
     if args.demo:
         out.write_bytes(generate(data).encode("utf-8"))
     else:
+        snapshots = compare_inventory(data, ROOT / "private" / "cache" / collect.C.h(args.home.resolve()))
         collect.write_atomic(out, generate(data))
+        for path, snapshot in snapshots.items():
+            collect.write_atomic(path, json.dumps(snapshot, ensure_ascii=False))
     print("Open in your browser / ブラウザーで開く", out)
 
 

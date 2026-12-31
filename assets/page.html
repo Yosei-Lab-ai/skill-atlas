@@ -22,16 +22,18 @@ dialog{width:min(92%,500px);color:inherit;max-height:88dvh;padding:20px}dialog::
 .stop .atlas-dg *{animation-play-state:paused!important}footer{flex-wrap:wrap}#pages{text-align:center;margin:18px auto}#pages button{margin:0 8px}
 @media(max-width:880px){#grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:660px){body{padding:14px 3.6% 50px}#grid{gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:10px;border-radius:14px}.card strong{font-size:16px}.hint,.line{font-size:12px}.line{flex-wrap:wrap;gap:3px}.filters{gap:4px;grid-template-columns:1.2fr 1fr 1.4fr .75fr}.filters button{font-size:12px;padding:4px 1px}.tools{grid-template-columns:1fr 42%}.tools select{font-size:13px;padding:5px}nav button{font-size:16px}.rank{grid-template-columns:28px 1fr auto;padding:11px;gap:6px}.rank small{font-size:12px}.rank b{font-size:17px}header button{font-size:12px}.card .line>span{width:100%}header{font-size:17px}h1 small{font-size:16px}}
+/*LABCSS*/
 </style></head>
 <body>
 <header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#174cc4" rx="12"/><path d="M7 13L15 9L25 13L33 9V27L25 31L15 27L7 31Z" fill="white"/><path d="M15 9L25 13V31L15 27Z" fill="#85e8c9"/><circle cx="25" cy="18" r="3" fill="#174cc4"/></svg><span>Skill Atlas<small lang="ja">スキル図鑑</small></span><button id="motion"></button></header>
 <h1 id="hero"></h1><div id="intro"></div>
-<nav><button id="guide">Skill guide<small lang="ja">スキル図鑑</small></button><button id="rank">Most used<small lang="ja">よく使った順</small></button></nav>
+<nav><button id="guide">Skill guide<small lang="ja">スキル図鑑</small></button><button id="rank">Most used<small lang="ja">よく使った順</small></button><button id="compare">Compare<small lang="ja">比較</small></button><button id="lab">Lab<small lang="ja">診断ラボ</small></button></nav>
+<div id="desk" hidden></div><div id="library">
 <div class="filters"></div>
 <div class="tools"><input type="search" id="q" placeholder="Search / 検索" aria-label="Search skills / スキルを検索"><select id="origin" aria-label="Source / 提供元"></select></div>
 <div id="status" aria-live="polite"></div><main></main><div id="pages"></div>
 <details><summary>How requests are counted / <span lang="ja">依頼数の数え方</span></summary><div id="method"></div></details>
-<footer>Skill Atlas · Yosei-Lab-ai / <span lang="ja">妖精商会</span><a href="https://github.com/Yosei-Lab-ai/skill-atlas" target="_blank" rel="noreferrer">Get the code / <span lang="ja">自分の図鑑を作る</span> ↗</a></footer>
+</div><footer>Skill Atlas · Yosei-Lab-ai / <span lang="ja">妖精商会</span><a href="https://github.com/Yosei-Lab-ai/skill-atlas" target="_blank" rel="noreferrer">Get the code / <span lang="ja">自分の図鑑を作る</span> ↗</a></footer>
 <dialog><form method="dialog"><button>Close / <span lang="ja">閉じる</span> ×</button></form><article></article></dialog>
 <script>/*DRAW*/</script>
 <script>
@@ -84,6 +86,7 @@ function originLabel(x){return x.inferred?'Mine (inferred) / 自作（推定）'
 function breakdown(r){return Object.keys(active).filter(a=>agent=='all'||agent==a).map(a=>engines[a]+' '+(r.sums[a]??'—')).join(' · ')}
 function detail(r){
  $('article').innerHTML='<h2>'+dual(r.name,r.jp)+'</h2>'+picture(r)+(data.demo?'':'<small>Suggested diagram / <span lang="ja">説明から推定した図解</span></small>')+'<h3>'+dual((r.n??'—')+' requests',(r.n??'—')+' 件の依頼')+'</h3>'+breakdown(r)+r.items.map(x=>'<p><b>'+engines[x.agent]+'</b> · '+originLabel(x)+(x.project?' · Project skill / <span lang="ja">プロジェクト固有</span>':x.gone?' · Not found globally (may be project-specific) / <span lang="ja">グローバル一覧で未検出（プロジェクト固有の可能性あり）</span>':'')+'<br>'+dual(x.desc||'No description available.',x.jdesc||(!x.desc?'説明の記録なし':''))+'</p>').join('')
+ $('article').insertAdjacentHTML('beforeend',r.items.map(x=>'<section class="bridge">'+dual(label(x),'')+links(x)+'</section>').join(''))
  $('dialog').showModal();$('dialog').scrollTop=0
 }
 function render(){
@@ -111,7 +114,7 @@ function render(){
  stop=AtlasDiagrams.watch($('main'))
 }
 function reset(){page=0;render()}
-$('#guide').onclick=()=>{ranked=false;reset()};$('#rank').onclick=()=>{ranked=true;reset()}
+/*LABJS*/
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{agent=b.dataset.a;reset()})
 $('#q').oninput=$('#origin').onchange=reset;render()
 </script></body></html>

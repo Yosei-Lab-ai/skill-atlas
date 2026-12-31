@@ -2,7 +2,7 @@
 from pathlib import Path
 import tempfile
 import json
-from atlas import generate, scan, ROOT
+from atlas import generate, scan, compare_inventory, ROOT
 
 sample = json.loads((ROOT / "assets/sample.json").read_text(encoding="utf-8"))
 assert sample["demo"] is True
@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as tmp:
     emit("session_meta", id="demo", source="cli", thread_source="user")
     for turn in ["a", "b"]:
         emit("event_msg", type="item_completed", turn_id=turn,
-             item=dict(type="UserMessage", id=turn, content=[dict(type="text", text="private-phrase")]))
+             item=dict(type="UserMessage", id=turn, content=[dict(type="text", text="private-phrase" if turn=="a" else "please redo this")]))
         for i in range(2):
             emit("response_item", type="function_call", name="shell_command", call_id=turn+str(i),
                  arguments=json.dumps({"command": "cat ~/.codex/skills/alpha/SKILL.md"}))
@@ -54,6 +54,31 @@ with tempfile.TemporaryDirectory() as tmp:
     data["rows"][0]["desc"] = "</script><script>bad()"
     assert "</script><script>bad()" not in generate(data)
     assert counts["agy"] is None, counts
+    alpha = next(r for r in data["rows"] if r["agent"] == "codex" and r["name"] == "alpha")
+    assert sum(alpha["by"].values()) == 2
+    assert alpha["after"] == {"checked": 1, "correction_signal": 1}, alpha["after"]
+    assert all(m["same_text"] for m in alpha["same_name"]) and len(alpha["same_name"]) == 2
+    assert alpha["listing"] is None
+    cache_dir = home / "private"
+    first = compare_inventory(data, cache_dir)
+    assert data["changes"] == [] and not data["baselines"]
+    for path, inventory in first.items():
+        path.write_text(json.dumps(inventory), encoding="utf-8")
+    alt = home / ".codex/skills/second"
+    alt.mkdir()
+    (alt / "SKILL.md").write_text("---\nname: second\ndescription: Make charts\n---\n", encoding="utf-8")
+    (home / ".codex/skills/alpha/SKILL.md").write_text(
+        "---\nname: alpha\ndescription: Make charts\n---\nUpdated instructions", encoding="utf-8")
+    snap = run(2026, [], "codex")
+    compare_inventory(snap, cache_dir)
+    assert snap["baselines"] == ["codex"]
+    assert sorted(x["kind"] for x in snap["changes"]) == ["added", "changed"]
+    updated = next(r for r in snap["rows"] if r["name"] == "alpha")
+    assert updated["fingerprint"] != alpha["fingerprint"]
+    assert updated["similar"][0]["score"] == 1.0
+    snap["rows"] = []
+    compare_inventory(snap, cache_dir)
+    assert all(x["kind"] == "missing" for x in snap["changes"]) and snap["changes"]
     config = home / ".gemini/config"
     config.mkdir(parents=True)
     def add_skill(path, author=""):

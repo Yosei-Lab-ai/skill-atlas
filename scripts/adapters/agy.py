@@ -22,7 +22,9 @@ def base(home: Path) -> Path:
 
 
 def found(home: Path) -> bool:
-    return (base(home) / "antigravity").is_dir()
+    root = base(home)
+    return any((root / name).exists() for name in
+               ("antigravity", "config/skills.json", "config/skills", "skills", "config/plugins"))
 
 
 def sources(home: Path):

@@ -13,6 +13,7 @@ import os
 import re
 import sys
 import time
+import tempfile
 from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
@@ -38,10 +39,14 @@ def code_version(ad) -> str:
 
 
 def write_atomic(path: Path, text: str):
-    tmp = path.with_name(path.name + ".tmp")
-    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(text)
-    os.replace(tmp, path)
+    fh = tempfile.NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8",
+                                     newline="\n", delete=False)
+    try:
+        with fh:
+            fh.write(text)
+        os.replace(fh.name, path)
+    finally:
+        Path(fh.name).unlink(missing_ok=True)
 
 
 class Cache:
@@ -50,13 +55,18 @@ class Cache:
     def __init__(self, path: Path):
         self.path = path
         old = C.read_json(path, {}) or {}
-        self.old = old.get("files", {}) if old.get("version") == 2 else {}
+        self.old = old.get("files", {}) if isinstance(old, dict) and old.get("version") == 2 else {}
+        if not isinstance(self.old, dict):
+            self.old = {}
+        self.hits = 0
         self.new = {}
         self.saved = time.monotonic()
 
     def get(self, key, sig):
         v = self.old.get(key)
-        if v and v[0] == sig:
+        if (isinstance(v, list) and len(v) == 2 and v[0] == sig
+                and isinstance(v[1], dict) and isinstance(v[1].get("u"), list)):
+            self.hits += 1
             self.new[key] = v
             return v[1]
         return None
@@ -78,7 +88,12 @@ def read_agent(ad, home: Path, cache: Cache, zstd: C.Zstd, log):
     bad, extra = Counter(bad), sum(bad.values())
     parsed, done, version = [], 0, code_version(ad)
     t0 = time.monotonic()
-    for path, how in files:
+    last = t0
+    log(f"  {ad.ID}: {len(files)} readable candidates / 読み取り対象")
+    for index, (path, how) in enumerate(files):
+        if (index and index % 500 == 0) or time.monotonic() - last >= 3:
+            last = time.monotonic()
+            log(f"  {ad.ID}: {index}/{len(files)} files / 処理済み · {last - t0:.1f} s")
         key = C.h(ad.ID, version, how, path)
         try:
             sig = C.file_sig(path)
@@ -104,8 +119,7 @@ def read_agent(ad, home: Path, cache: Cache, zstd: C.Zstd, log):
             cache.put(key, sig, got)
         parsed.append(got)
         done += 1
-        if done % 500 == 0:
-            log("  %s: %d of %d files, %.0f s" % (ad.ID, done, len(files), time.monotonic() - t0))
+    log(f"  {ad.ID}: {done}/{len(files) + extra} read / 読取成功 · {sum(bad.values())} skipped / 欠測")
     return parsed, len(files) + extra, done, bad
 
 
@@ -356,6 +370,8 @@ class Origins:
                             "licence") if m else None
             if r:
                 return r
+        if self.ad.ID == "agy" and e["place"] == "user":
+            return "own", "user_install_inferred", None
         return "unknown", "no_evidence", None
 
     def _dotfiles(self, folder: Path) -> bool:
@@ -460,7 +476,9 @@ def collect_agent(ad, home, args, config, cache, zstd, log):
         if p.get("l") and (listing is None or p["l"]["t"] > listing["t"]):
             listing = p["l"]
     shown = listing["e"] if listing else {}
-    entries, look, alone = catalogue(ad, home, shown) if is_found else ([], {}, {})
+    # Shared skill directories can exist before the first agent session.
+    entries, look, alone = catalogue(ad, home, shown)
+    is_found = is_found or bool(entries)
     by_id = {e["id"]: e for e in entries}
 
     in_period = lambda d: args.start <= d <= args.to  # noqa: E731
@@ -500,8 +518,10 @@ def collect_agent(ad, home, args, config, cache, zstd, log):
                         for m in months_between(args.start, args.to)}}
 
     origins = Origins(ad, home, config)
-    if ad.ID != "agy":
-        origins.learn(ad.base(home) / "skills")
+    origins.learn(ad.base(home) / "skills")
+    if ad.ID == "agy":
+        for folder in ("config/skills", "antigravity/skills"):
+            origins.learn(ad.base(home) / folder)
     pairs = defaultdict(Counter)
     for ks in talks.values():
         for a in ks:
@@ -536,7 +556,7 @@ def collect_agent(ad, home, args, config, cache, zstd, log):
     return agent, out
 
 
-def main(argv=None) -> int:
+def main(argv=None, *, cache_dir=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--home", type=Path, default=Path.home())
@@ -553,7 +573,8 @@ def main(argv=None) -> int:
         except ValueError:
             ap.error("dates must look like 2026-01-31")
     ids = [a.strip() for a in args.agents.split(",") if a.strip()]
-    if [a for a in ids if a not in ADAPTERS]:
+    ids = list(dict.fromkeys(ids))
+    if not ids or any(a not in ADAPTERS for a in ids):
         ap.error("--agents takes claude, codex, agy")
     config = {}
     if args.config:
@@ -565,12 +586,21 @@ def main(argv=None) -> int:
         if not args.quiet:
             print(msg, file=sys.stderr, flush=True)
     args.out.mkdir(parents=True, exist_ok=True)
-    cache, zstd = Cache(args.out / "cache.json"), C.Zstd()
+    if cache_dir is not None:
+        cache_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    shared = Cache(args.out / "cache.json") if cache_dir is None else None
+    zstd = C.Zstd()
     agents, skills = [], []
     try:
         for a in ids:
             t0 = time.monotonic()
+            log(f"{a}: scanning history / 履歴を調べています")
+            cache = shared or Cache(cache_dir / (a + ".json"))
+            before = cache.hits
             ag, sk = collect_agent(ADAPTERS[a], args.home, args, config, cache, zstd, log)
+            if shared is None and (cache.hits != len(cache.new) or len(cache.old) != len(cache.new)):
+                cache.save()
+            log(f"  {a}: {cache.hits - before} cached files / キャッシュ再利用")
             agents.append(ag)
             skills += sk
             log("%s: %d uses, %d entries, %.1f s" % (a, sum((s["uses"] or {}).get("total", 0) for s in sk), len(sk),
@@ -589,10 +619,10 @@ def main(argv=None) -> int:
                     same = bool(s["hash"]) and s["hash"] == x["hash"]
                     other[x["agent"]] = other.get(x["agent"], False) or same
             s["same_name"] = [{"agent": k, "same_text": v} for k, v in other.items()]
-    for a in ADAPTERS:  # keep what other agents' runs stored
-        if a not in ids:
-            cache.new = {**cache.old, **cache.new}
-    cache.save()
+    if shared is not None:
+        if set(ids) != set(ADAPTERS):
+            shared.new = {**shared.old, **shared.new}
+        shared.save()
     write_atomic(args.out / "collected.json", json.dumps(
         {"schema": 1, "generated_at": C.local_iso(time.time()), "period": {"from": args.start, "to": args.to},
          "agents": agents, "skills": skills}, ensure_ascii=False, indent=1) + "\n")

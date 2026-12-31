@@ -35,10 +35,15 @@ def generate(data):
     return re.sub(r"/\*(THEME|DRAW|ROWS)\*/", lambda m: parts[m[1]], read("page.html"))
 
 
-def scan(home, year, own):
-    with tempfile.TemporaryDirectory(prefix="atlas-") as folder:
+def scan(home, year, own, agents="claude,codex,agy", quiet=False, *, private=None):
+    home = home.resolve()
+    private = private or ROOT / "private"
+    private.mkdir(mode=0o700, parents=True, exist_ok=True)
+    cache_dir = private / "cache" / collect.C.h(home)
+    with tempfile.TemporaryDirectory(dir=private, prefix="atlas-") as folder:
         rc = collect.main(["--home", str(home.resolve()), "--out", folder,
-                           "--from", f"{year}-01-01", "--to", f"{year}-12-31", "--quiet"])
+                           "--from", f"{year}-01-01", "--to", f"{year}-12-31",
+                           "--agents", agents] + (["--quiet"] if quiet else []), cache_dir=cache_dir)
         if rc:
             raise SystemExit(rc)
         result = json.loads((Path(folder) / "collected.json").read_text(encoding="utf-8"))
@@ -48,7 +53,9 @@ def scan(home, year, own):
             continue
         name = s["name"]
         rows.append(dict(name=name, agent=s["agent"], origin="own" if name in own else s["origin"],
+                         inferred=name not in own and s.get("origin_reason") == "user_install_inferred",
                          desc=(s.get("description") or "")[:500], gone=s["status"] == "gone",
+                         project=s["place"] == "project",
                          count=(s["uses"] or {}).get("total") or None))
     coverage = {a["id"]: [a["coverage"][k] for k in ("files_read", "files_seen")]
                 for a in result["agents"]}
@@ -61,6 +68,9 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home())
     parser.add_argument("--demo", action="store_true")
     parser.add_argument("--own", action="append", default=[], help="Your skill name / 自作スキル名")
+    parser.add_argument("--agents", default="claude,codex,agy",
+                        help="Comma-separated agents / 対象AIをカンマ区切りで指定 (agy,claude,codex)")
+    parser.add_argument("--quiet", action="store_true", help="Hide progress / 進捗を非表示")
     args = parser.parse_args()
     if args.demo:
         data = json.loads((ROOT / "assets/sample.json").read_text(encoding="utf-8"))
@@ -70,10 +80,17 @@ def main():
     else:
         if not 2000 <= args.year <= datetime.date.today().year:
             parser.error("Choose a year from 2000 through this year. / 2000年から今年までを指定してください。")
-        data = scan(args.home, args.year, args.own)
-        out = ROOT / "private" / f"atlas-{args.year}.html"
+        agents = list(dict.fromkeys(a.strip() for a in args.agents.split(",") if a.strip()))
+        if not agents or not set(agents) <= set(collect.ADAPTERS):
+            parser.error("--agents: choose agy, claude or codex / agy, claude, codex から指定")
+        data = scan(args.home, args.year, args.own, ",".join(agents), args.quiet)
+        suffix = "" if len(agents) == len(collect.ADAPTERS) else "-" + "-".join(sorted(agents))
+        out = ROOT / "private" / f"atlas-{args.year}{suffix}.html"
     out.parent.mkdir(exist_ok=True)
-    out.write_text(generate(data), encoding="utf-8")
+    if args.demo:
+        out.write_bytes(generate(data).encode("utf-8"))
+    else:
+        collect.write_atomic(out, generate(data))
     print("Open in your browser / ブラウザーで開く", out)
 
 

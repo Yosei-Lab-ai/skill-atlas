@@ -125,11 +125,41 @@ $('#intro').innerHTML=data.demo?dual('Interactive demo with fictional skills and
 $('#method').innerHTML=dual('One request counts once per skill and agent. Codex and AGY record reads of skill instructions. Claude Code records skill calls. Matching names are grouped. Requests sent to separate agents count separately. A dash means no usable record.','同じ依頼で同じスキルを何度使っても、AIごとに1件です。CodexとAGYはAIが手順書を読み込んだ記録、Claude Codeはスキルを呼び出した記録を使います。同名のスキルはまとめ、別のAIにも送った依頼は別々に数えます。— は記録なし。')
 if(!data.demo)$('#method').innerHTML+='<p>'+dual('History files read / found across all years','全期間で読み取れた履歴ファイル数 / 検出数')+'<br>'+Object.entries(data.coverage).map(([a,[n,d]])=>esc(engines[a]+' '+(d?n+' / '+d:'—'))).join(' · ')+'</p>'
 $('#origin').innerHTML=Object.entries(origins).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')
-$('.filters').innerHTML=Object.entries({all:'All / 統合',...engines}).map(([k,v])=>'<button data-a="'+k+'">'+(k=='all'?'All / <span lang="ja">統合</span>':v)+'</button>').join('')
-function diagram(r){const s=r.name+' '+r.desc;for(const [test,pic] of [[/chart|graph|rank|stats|グラフ|統計|集計/i,['bars','Data','Trend']],[/debug|test|テスト|修正/i,['loop','Test','Fix','Retry']],[/review|audit|check|確認|点検/i,['check','Check','Input','Result']],[/search|find|検索|調査/i,['scan','Data','Match']],[/write|edit|translate|翻訳|執筆|編集/i,['swap','Draft','Edit']],[/schedule|calendar|予定|予約/i,['clock','Time','Task']],[/summary|summar|要約/i,['merge','Docs','Notes','Brief']]])if(test.test(s))return pic;return ['flow','Ask','Skill','Result']} const picture=r=>'<div class="art">'+AtlasDiagrams.svg(r.pic||diagram(r),{on:true})+'</div>'
-function breakdown(r){return Object.keys(engines).filter(a=>agent=='all'||agent==a).map(a=>engines[a]+' '+(r.sums[a]??'—')).join(' · ')}
+const active=Object.fromEntries(Object.entries(engines).filter(([key])=>data.demo||Object.hasOwn(data.coverage,key)))
+const multiple=Object.keys(active).length>1
+if(!multiple)agent=Object.keys(active)[0]
+if(Object.keys(active).length<3)$('.filters').style.gridTemplateColumns='repeat('+(multiple?3:1)+',1fr)'
+$('.filters').innerHTML=Object.entries(multiple?{all:'All / 統合',...active}:active).map(([k,v])=>'<button data-a="'+k+'">'+(k=='all'?'All / <span lang="ja">統合</span>':v)+'</button>').join('')
+const diagramRules=[
+ [/split|decompos|delegat|dispatch|parallel|分割|分担|並列|委任/i,['split','Task','Part A','Part B']],
+ [/block|prevent|guard|deny|protect|禁止|防止|保護|遮断/i,['block','Risk','Safe']],
+ [/chat|question|answer|consult|interview|q&a|相談|対話|質問|回答|問答/i,['chat','Ask?','Reply']],
+ [/tiles?|gallery|grid|mosaic|contact.sheet|一覧表示|ギャラリー|タイル|サムネイル/i,['tiles','Images','Grid']],
+ [/steps?|walkthrough|tutorial|onboard|手順|段階|ステップ|入門/i,['steps','Plan','Build','Test']],
+ [/browser|web(?:site|page)?\b|click|playwright|selenium|ブラウザ|クリック|ウェブ|画面操作/i,['web','Click','Page']],
+ [/gauge|meter|quota|capacity|usage|budget|threshold|容量|残量|使用率|上限|予算/i,['gauge','Usage','Limit']],
+ [/store|storage|backup|archive|persist|save|database|保存|保管|記録|バックアップ/i,['store','Files','Vault']],
+ [/switch|toggle|enable|disable|切り替|切替|オンオフ|有効化|無効化/i,['sw','Off','On']],
+ [/chart|graph|rank|stats|グラフ|統計|集計/i,['bars','Data','Trend']],
+ [/debug|test|テスト|修正/i,['loop','Test','Fix','Retry']],
+ [/review|audit|check|確認|点検/i,['check','Check','Input','Result']],
+ [/search|find|検索|調査/i,['scan','Data','Match']],
+ [/write|edit|translate|翻訳|執筆|編集/i,['swap','Draft','Edit']],
+ [/schedule|calendar|予定|予約/i,['clock','Time','Task']],
+ [/merge|summary|summar|統合|要約/i,['merge','Docs','Notes','Brief']]
+]
+function diagram(r){
+ for(const text of [r.name,r.desc]){
+  const rule=diagramRules.find(([test])=>test.test(text||''))
+  if(rule)return rule[1]
+ }
+ return ['flow','Ask','Skill','Result']
+}
+ const picture=r=>'<div class="art">'+AtlasDiagrams.svg(r.pic||diagram(r),{on:true})+'</div>'
+function originLabel(x){return x.inferred?'Mine (inferred) / 自作（推定）':origins[x.origin]||origins.unknown}
+function breakdown(r){return Object.keys(active).filter(a=>agent=='all'||agent==a).map(a=>engines[a]+' '+(r.sums[a]??'—')).join(' · ')}
 function detail(r){
- $('article').innerHTML='<h2>'+dual(r.name,r.jp)+'</h2>'+picture(r)+(data.demo?'':'<small>Suggested diagram / <span lang="ja">説明から推定した図解</span></small>')+'<h3>'+dual((r.n??'—')+' requests',(r.n??'—')+' 件の依頼')+'</h3>'+breakdown(r)+r.items.map(x=>'<p><b>'+engines[x.agent]+'</b> · '+(origins[x.origin]||origins.unknown)+(x.gone?' · History only / <span lang="ja">履歴のみ</span>':'')+'<br>'+dual(x.desc||'No description available.',x.jdesc||(!x.desc?'説明の記録なし':''))+'</p>').join('')
+ $('article').innerHTML='<h2>'+dual(r.name,r.jp)+'</h2>'+picture(r)+(data.demo?'':'<small>Suggested diagram / <span lang="ja">説明から推定した図解</span></small>')+'<h3>'+dual((r.n??'—')+' requests',(r.n??'—')+' 件の依頼')+'</h3>'+breakdown(r)+r.items.map(x=>'<p><b>'+engines[x.agent]+'</b> · '+originLabel(x)+(x.project?' · Project skill / <span lang="ja">プロジェクト固有</span>':x.gone?' · Not found globally (may be project-specific) / <span lang="ja">グローバル一覧で未検出（プロジェクト固有の可能性あり）</span>':'')+'<br>'+dual(x.desc||'No description available.',x.jdesc||(!x.desc?'説明の記録なし':''))+'</p>').join('')
  $('dialog').showModal();$('dialog').scrollTop=0
 }
 function render(){
@@ -148,7 +178,7 @@ function render(){
  $('main').id=ranked?'ranking':'grid'
  const subset=list.slice(page*24,page*24+24)
  $('main').innerHTML=subset.map(r=>{
-  const name=dual(r.name,r.jp),source=new Set(r.items.map(x=>x.origin)).size>1?'Mixed / 複数':origins[r.origin]||origins.unknown
+  const name=dual(r.name,r.jp),source=new Set(r.items.map(x=>x.origin)).size>1?'Mixed / 複数':originLabel(r.items.find(x=>x.inferred)||r)
   return ranked?'<button class="rank"><b>#'+(all.findIndex(x=>x.n==r.n)+1)+'</b><span><strong>'+name+'</strong><em style="width:'+100*r.n/all[0].n+'%"></em><small>'+breakdown(r)+'</small></span><b>'+r.n+'</b></button>':'<button class="card"><div class="line"><b>'+(r.n??'—')+' requests / <span lang="ja">依頼</span></b><span>'+source.replace(/ (自作|公式|その他|不明|複数)$/,' <span lang="ja">$1</span>')+'</span></div>'+picture(r)+'<strong>'+name+'</strong><span class="hint" dir="auto">'+dual(!r.desc?'No description available.':r.desc.length>90?r.desc.slice(0,90)+'…':r.desc,r.jdesc||(!r.desc?'説明の記録なし':''))+'</span></button>'
  }).join('')
  document.querySelectorAll('main button').forEach((b,i)=>b.onclick=()=>detail(subset[i]))

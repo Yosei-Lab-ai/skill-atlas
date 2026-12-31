@@ -1,0 +1,354 @@
+{
+  "year": 2026,
+  "demo": true,
+  "rows": [
+    {
+      "name": "Meeting notes",
+      "jp": "議事録作成",
+      "desc": "Turn notes into decisions and next steps.",
+      "jdesc": "会議メモから決定事項と次の作業を抜き出します。",
+      "origin": "own",
+      "pic": [
+        "merge",
+        "Notes",
+        "Tasks",
+        "Plan"
+      ],
+      "agent": "codex",
+      "count": 42
+    },
+    {
+      "name": "Meeting notes",
+      "jp": "議事録作成",
+      "desc": "Turn notes into decisions and next steps.",
+      "jdesc": "会議メモから決定事項と次の作業を抜き出します。",
+      "origin": "own",
+      "pic": [
+        "merge",
+        "Notes",
+        "Tasks",
+        "Plan"
+      ],
+      "agent": "claude",
+      "count": 35
+    },
+    {
+      "name": "Meeting notes",
+      "jp": "議事録作成",
+      "desc": "Turn notes into decisions and next steps.",
+      "jdesc": "会議メモから決定事項と次の作業を抜き出します。",
+      "origin": "own",
+      "pic": [
+        "merge",
+        "Notes",
+        "Tasks",
+        "Plan"
+      ],
+      "agent": "agy",
+      "count": 14
+    },
+    {
+      "name": "Chart maker",
+      "jp": "グラフ作成",
+      "desc": "Plot a trend from a table of numbers.",
+      "jdesc": "表の数値をグラフにして変化を示します。",
+      "origin": "official",
+      "pic": [
+        "bars",
+        "Sales",
+        "Trend"
+      ],
+      "agent": "codex",
+      "count": 24
+    },
+    {
+      "name": "Chart maker",
+      "jp": "グラフ作成",
+      "desc": "Plot a trend from a table of numbers.",
+      "jdesc": "表の数値をグラフにして変化を示します。",
+      "origin": "official",
+      "pic": [
+        "bars",
+        "Sales",
+        "Trend"
+      ],
+      "agent": "claude",
+      "count": 31
+    },
+    {
+      "name": "Chart maker",
+      "jp": "グラフ作成",
+      "desc": "Plot a trend from a table of numbers.",
+      "jdesc": "表の数値をグラフにして変化を示します。",
+      "origin": "official",
+      "pic": [
+        "bars",
+        "Sales",
+        "Trend"
+      ],
+      "agent": "agy",
+      "count": 12
+    },
+    {
+      "name": "Draft editor",
+      "jp": "文章の推敲",
+      "desc": "Replace long phrases with simpler wording.",
+      "jdesc": "長い言い回しを短く書き換えます。",
+      "origin": "other",
+      "pic": [
+        "swap",
+        "Draft",
+        "Edit"
+      ],
+      "agent": "codex",
+      "count": 26
+    },
+    {
+      "name": "Draft editor",
+      "jp": "文章の推敲",
+      "desc": "Replace long phrases with simpler wording.",
+      "jdesc": "長い言い回しを短く書き換えます。",
+      "origin": "other",
+      "pic": [
+        "swap",
+        "Draft",
+        "Edit"
+      ],
+      "agent": "claude",
+      "count": 13
+    },
+    {
+      "name": "Draft editor",
+      "jp": "文章の推敲",
+      "desc": "Replace long phrases with simpler wording.",
+      "jdesc": "長い言い回しを短く書き換えます。",
+      "origin": "other",
+      "pic": [
+        "swap",
+        "Draft",
+        "Edit"
+      ],
+      "agent": "agy",
+      "count": 4
+    },
+    {
+      "name": "Link checker",
+      "jp": "リンク点検",
+      "desc": "Find broken links before sharing a page.",
+      "jdesc": "ページを共有する前にリンク切れを探します。",
+      "origin": "own",
+      "pic": [
+        "scan",
+        "Links",
+        "404"
+      ],
+      "agent": "codex",
+      "count": 19
+    },
+    {
+      "name": "Link checker",
+      "jp": "リンク点検",
+      "desc": "Find broken links before sharing a page.",
+      "jdesc": "ページを共有する前にリンク切れを探します。",
+      "origin": "own",
+      "pic": [
+        "scan",
+        "Links",
+        "404"
+      ],
+      "agent": "claude",
+      "count": 9
+    },
+    {
+      "name": "Link checker",
+      "jp": "リンク点検",
+      "desc": "Find broken links before sharing a page.",
+      "jdesc": "ページを共有する前にリンク切れを探します。",
+      "origin": "own",
+      "pic": [
+        "scan",
+        "Links",
+        "404"
+      ],
+      "agent": "agy",
+      "count": 5
+    },
+    {
+      "name": "Image resize",
+      "jp": "画像サイズ調整",
+      "desc": "Resize photos for a web gallery.",
+      "jdesc": "写真をウェブ掲載用の大きさに整えます。",
+      "origin": "official",
+      "pic": [
+        "flow",
+        "Photo",
+        "Fit",
+        "Web"
+      ],
+      "agent": "codex",
+      "count": 8
+    },
+    {
+      "name": "Image resize",
+      "jp": "画像サイズ調整",
+      "desc": "Resize photos for a web gallery.",
+      "jdesc": "写真をウェブ掲載用の大きさに整えます。",
+      "origin": "official",
+      "pic": [
+        "flow",
+        "Photo",
+        "Fit",
+        "Web"
+      ],
+      "agent": "claude",
+      "count": 12
+    },
+    {
+      "name": "Image resize",
+      "jp": "画像サイズ調整",
+      "desc": "Resize photos for a web gallery.",
+      "jdesc": "写真をウェブ掲載用の大きさに整えます。",
+      "origin": "official",
+      "pic": [
+        "flow",
+        "Photo",
+        "Fit",
+        "Web"
+      ],
+      "agent": "agy",
+      "count": 9
+    },
+    {
+      "name": "Weekly brief",
+      "jp": "週報作成",
+      "desc": "Summarize the week’s completed tasks.",
+      "jdesc": "今週終えた作業を週報にまとめます。",
+      "origin": "own",
+      "pic": [
+        "clock",
+        "Friday",
+        "Report"
+      ],
+      "agent": "codex",
+      "count": 9
+    },
+    {
+      "name": "Weekly brief",
+      "jp": "週報作成",
+      "desc": "Summarize the week’s completed tasks.",
+      "jdesc": "今週終えた作業を週報にまとめます。",
+      "origin": "own",
+      "pic": [
+        "clock",
+        "Friday",
+        "Report"
+      ],
+      "agent": "claude",
+      "count": 7
+    },
+    {
+      "name": "Weekly brief",
+      "jp": "週報作成",
+      "desc": "Summarize the week’s completed tasks.",
+      "jdesc": "今週終えた作業を週報にまとめます。",
+      "origin": "own",
+      "pic": [
+        "clock",
+        "Friday",
+        "Report"
+      ],
+      "agent": "agy",
+      "count": 3
+    },
+    {
+      "name": "Test runner",
+      "jp": "テスト実行",
+      "desc": "Run tests after a change and review the results.",
+      "jdesc": "変更後にテストを実行して結果を確かめます。",
+      "origin": "other",
+      "pic": [
+        "loop",
+        "Test",
+        "Fix",
+        "Retry"
+      ],
+      "agent": "codex",
+      "count": 6
+    },
+    {
+      "name": "Test runner",
+      "jp": "テスト実行",
+      "desc": "Run tests after a change and review the results.",
+      "jdesc": "変更後にテストを実行して結果を確かめます。",
+      "origin": "other",
+      "pic": [
+        "loop",
+        "Test",
+        "Fix",
+        "Retry"
+      ],
+      "agent": "claude",
+      "count": 5
+    },
+    {
+      "name": "Test runner",
+      "jp": "テスト実行",
+      "desc": "Run tests after a change and review the results.",
+      "jdesc": "変更後にテストを実行して結果を確かめます。",
+      "origin": "other",
+      "pic": [
+        "loop",
+        "Test",
+        "Fix",
+        "Retry"
+      ],
+      "agent": "agy",
+      "count": 2
+    },
+    {
+      "name": "Travel list",
+      "jp": "旅行の持ち物",
+      "desc": "Check essentials before a trip.",
+      "jdesc": "旅行に必要な持ち物を点検します。",
+      "origin": "own",
+      "pic": [
+        "check",
+        "Trip",
+        "Pass",
+        "Bag"
+      ],
+      "agent": "codex",
+      "count": null
+    },
+    {
+      "name": "Travel list",
+      "jp": "旅行の持ち物",
+      "desc": "Check essentials before a trip.",
+      "jdesc": "旅行に必要な持ち物を点検します。",
+      "origin": "own",
+      "pic": [
+        "check",
+        "Trip",
+        "Pass",
+        "Bag"
+      ],
+      "agent": "claude",
+      "count": null
+    },
+    {
+      "name": "Travel list",
+      "jp": "旅行の持ち物",
+      "desc": "Check essentials before a trip.",
+      "jdesc": "旅行に必要な持ち物を点検します。",
+      "origin": "own",
+      "pic": [
+        "check",
+        "Trip",
+        "Pass",
+        "Bag"
+      ],
+      "agent": "agy",
+      "count": null
+    }
+  ]
+}

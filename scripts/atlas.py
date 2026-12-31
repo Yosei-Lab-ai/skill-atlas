@@ -1,5 +1,7 @@
 """Build an offline skill guide and annual rankings. / スキル図鑑と年間ランキングを作る。"""
 import argparse
+import hashlib
+import re
 import datetime
 import json
 from pathlib import Path
@@ -9,12 +11,28 @@ import collect
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def validate(data):
+    if data["demo"]:
+        digest = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+        if digest != "f2c90d73e6143effb9a6697525dba366dbca2d7214b38f1e7e1ebc90a3b4b8da":
+            raise ValueError("Unreviewed sample data / デモ用の見本と一致しません")
+    agents = {"codex", "claude", "agy"}
+    for name, pair in data.get("coverage", {}).items():
+        if name not in agents or len(pair) != 2 or any(type(v) is not int or v < 0 for v in pair):
+            raise ValueError("Invalid file counts / 履歴ファイル数が不正です")
+    for row in data["rows"]:
+        n = row["count"]
+        if row["agent"] not in agents or (n is not None and (type(n) is not int or n < 0)):
+            raise ValueError("Invalid usage record / 利用記録が不正です")
+
+
 def generate(data):
+    validate(data)
     def read(name):
         return (ROOT / "assets" / name).read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    return (read("page.html").replace("/*THEME*/", read("atlas-diagrams.css"))
-            .replace("/*DRAW*/", read("atlas-diagrams.js")).replace("/*ROWS*/", payload))
+    parts = {"THEME": read("atlas-diagrams.css"), "DRAW": read("atlas-diagrams.js"), "ROWS": payload}
+    return re.sub(r"/\*(THEME|DRAW|ROWS)\*/", lambda m: parts[m[1]], read("page.html"))
 
 
 def scan(home, year, own):
@@ -30,7 +48,7 @@ def scan(home, year, own):
             continue
         name = s["name"]
         rows.append(dict(name=name, agent=s["agent"], origin="own" if name in own else s["origin"],
-                         desc=s["description"][:500], gone=s["status"] == "gone",
+                         desc=(s.get("description") or "")[:500], gone=s["status"] == "gone",
                          count=(s["uses"] or {}).get("total") or None))
     coverage = {a["id"]: [a["coverage"][k] for k in ("files_read", "files_seen")]
                 for a in result["agents"]}
@@ -46,6 +64,8 @@ def main():
     args = parser.parse_args()
     if args.demo:
         data = json.loads((ROOT / "assets/sample.json").read_text(encoding="utf-8"))
+        if data.get("demo") is not True:
+            raise ValueError("Demo only / 公開先には見本のみ出力できます")
         out = ROOT / "docs/index.html"
     else:
         if not 2000 <= args.year <= datetime.date.today().year:

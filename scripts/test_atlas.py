@@ -10,6 +10,14 @@ assert generate(sample) == (ROOT / "docs/index.html").read_text(encoding="utf-8"
 assert {r["agent"] for r in sample["rows"]} == {"codex", "claude", "agy"}
 assert sum(r["count"] for r in sample["rows"] if r["name"] == "Meeting notes") == 91
 assert all(r["count"] is None for r in sample["rows"] if r["name"] == "Travel list")
+for invalid in [dict(sample, extra=True), dict(sample, demo=False, coverage={"agy": [1,"2"]}),
+                dict(sample, demo=False, rows=[dict(sample["rows"][0], count="1")])]:
+    try:
+        generate(invalid)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Unexpected data accepted")
 with tempfile.TemporaryDirectory() as tmp:
     home = Path(tmp)
     assert scan(home, 2026, [])["rows"] == []

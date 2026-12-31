@@ -7,7 +7,7 @@
 *{box-sizing:border-box}body{background:#f3f6fa;color:#142648;font:16px/1.45 system-ui,sans-serif;max-width:1140px;margin:auto;padding:22px 4% 80px;overflow-wrap:anywhere}
 button,input,select{font:inherit;color:inherit;background:white;border:1px solid #ced9e7;border-radius:12px;padding:10px;min-width:0;min-height:46px}
 button,select,summary{cursor:pointer}button:hover{border-color:#2056ce}button[aria-pressed=true]{background:#174cc4;color:white;border-color:#174cc4}
-small,[lang=ja]{display:block;font-size:.9em;font-weight:500;line-height:1.55}
+small{display:block;font-size:.9em;font-weight:500;line-height:1.55}
 header,.line,footer{display:flex;justify-content:space-between;align-items:center;gap:8px}header{font-weight:750;font-size:19px}header span{flex:1}
 header svg{width:39px}header button,select{font-size:14px}
 a{color:#1648b3}h1{font-size:clamp(28px,5vw,54px);letter-spacing:-.045em;line-height:1.1;margin:24px 0 8px}h1 small{font-size:.46em;letter-spacing:0;margin-top:5px}
@@ -21,7 +21,7 @@ a{color:#1648b3}h1{font-size:clamp(28px,5vw,54px);letter-spacing:-.045em;line-he
 dialog{width:min(92%,500px);color:inherit;max-height:88dvh;padding:20px}dialog::backdrop{background:#09183499}dialog .art{max-width:290px;margin:auto}
 .stop .atlas-dg *{animation-play-state:paused!important}footer{flex-wrap:wrap}#pages{text-align:center;margin:18px auto}#pages button{margin:0 8px}
 @media(max-width:880px){#grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:660px){body{padding:14px 3.6% 50px}#grid{gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:10px;border-radius:14px}.card strong{font-size:16px}.hint,.line{font-size:12px}.line{flex-wrap:wrap;gap:3px}.filters{gap:4px;grid-template-columns:1.2fr 1fr 1.4fr .75fr}.filters button{font-size:12px;padding:4px 1px}.tools{grid-template-columns:1fr 42%}.tools select{font-size:13px;padding:5px}nav button{font-size:16px}.rank{grid-template-columns:28px 1fr auto;padding:11px;gap:6px}.rank small{font-size:12px}.rank b{font-size:17px}header button{font-size:12px}.card .line span{width:100%}header{font-size:17px}h1 small{font-size:16px}}
+@media(max-width:660px){body{padding:14px 3.6% 50px}#grid{gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:10px;border-radius:14px}.card strong{font-size:16px}.hint,.line{font-size:12px}.line{flex-wrap:wrap;gap:3px}.filters{gap:4px;grid-template-columns:1.2fr 1fr 1.4fr .75fr}.filters button{font-size:12px;padding:4px 1px}.tools{grid-template-columns:1fr 42%}.tools select{font-size:13px;padding:5px}nav button{font-size:16px}.rank{grid-template-columns:28px 1fr auto;padding:11px;gap:6px}.rank small{font-size:12px}.rank b{font-size:17px}header button{font-size:12px}.card .line>span{width:100%}header{font-size:17px}h1 small{font-size:16px}}
 </style></head>
 <body>
 <header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#174cc4" rx="12"/><path d="M7 13L15 9L25 13L33 9V27L25 31L15 27L7 31Z" fill="white"/><path d="M15 9L25 13V31L15 27Z" fill="#85e8c9"/><circle cx="25" cy="18" r="3" fill="#174cc4"/></svg><span>Skill Atlas<small lang="ja">スキル図鑑</small></span><button id="motion"></button></header>
@@ -30,9 +30,9 @@ dialog{width:min(92%,500px);color:inherit;max-height:88dvh;padding:20px}dialog::
 <div class="filters"></div>
 <div class="tools"><input type="search" id="q" placeholder="Search / 検索" aria-label="Search skills / スキルを検索"><select id="origin" aria-label="Source / 提供元"></select></div>
 <div id="status" aria-live="polite"></div><main></main><div id="pages"></div>
-<details><summary>How requests are counted / 依頼数の数え方</summary><div id="method"></div></details>
-<footer>Skill Atlas · 妖精商会<a href="https://github.com/Yosei-Lab-ai/skill-atlas" target="_blank" rel="noreferrer">Get the code / 自分の図鑑を作る ↗</a></footer>
-<dialog><form method="dialog"><button>Close / 閉じる ×</button></form><article></article></dialog>
+<details><summary>How requests are counted / <span lang="ja">依頼数の数え方</span></summary><div id="method"></div></details>
+<footer>Skill Atlas · Yosei-Lab-ai / <span lang="ja">妖精商会</span><a href="https://github.com/Yosei-Lab-ai/skill-atlas" target="_blank" rel="noreferrer">Get the code / <span lang="ja">自分の図鑑を作る</span> ↗</a></footer>
+<dialog><form method="dialog"><button>Close / <span lang="ja">閉じる</span> ×</button></form><article></article></dialog>
 <script>/*DRAW*/</script>
 <script>
 const data=/*ROWS*/, $=s=>document.querySelector(s),engines={codex:'Codex',claude:'Claude Code',agy:'AGY'}
@@ -47,13 +47,13 @@ $('#motion').onclick=()=>{paused=!paused;motion()};motion()
 $('#hero').innerHTML=dual('Your skills in '+data.year,data.year+'年、どのスキルを使った？')
 $('#intro').innerHTML=data.demo?dual('Interactive demo with fictional skills and counts.','架空のスキルと利用回数で試せるデモです。'):dual('Private report · Keep this file on your device.','個人用の集計結果です。このファイルは公開しないでください。')
 $('#method').innerHTML=dual('One request counts once per skill and agent. Codex and AGY record reads of skill instructions. Claude Code records skill calls. Matching names are grouped. Requests sent to separate agents count separately. A dash means no usable record.','同じ依頼で同じスキルを何度使っても、AIごとに1件です。CodexとAGYはAIが手順書を読み込んだ記録、Claude Codeはスキルを呼び出した記録を使います。同名のスキルはまとめ、別のAIにも送った依頼は別々に数えます。— は記録なし。')
-if(!data.demo)$('#method').innerHTML+='<p>'+dual('History files read / found across all years','全期間で読み取れた履歴ファイル数 / 検出数')+Object.entries(data.coverage).map(([a,[n,d]])=>engines[a]+' '+(d?n+' / '+d:'—')).join(' · ')+'</p>'
+if(!data.demo)$('#method').innerHTML+='<p>'+dual('History files read / found across all years','全期間で読み取れた履歴ファイル数 / 検出数')+'<br>'+Object.entries(data.coverage).map(([a,[n,d]])=>esc(engines[a]+' '+(d?n+' / '+d:'—'))).join(' · ')+'</p>'
 $('#origin').innerHTML=Object.entries(origins).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')
-$('.filters').innerHTML=Object.entries({all:'All / 統合',...engines}).map(([k,v])=>'<button data-a="'+k+'">'+v+'</button>').join('')
+$('.filters').innerHTML=Object.entries({all:'All / 統合',...engines}).map(([k,v])=>'<button data-a="'+k+'">'+(k=='all'?'All / <span lang="ja">統合</span>':v)+'</button>').join('')
 function diagram(r){const s=r.name+' '+r.desc;for(const [test,pic] of [[/chart|graph|rank|stats|グラフ|統計|集計/i,['bars','Data','Trend']],[/debug|test|テスト|修正/i,['loop','Test','Fix','Retry']],[/review|audit|check|確認|点検/i,['check','Check','Input','Result']],[/search|find|検索|調査/i,['scan','Data','Match']],[/write|edit|translate|翻訳|執筆|編集/i,['swap','Draft','Edit']],[/schedule|calendar|予定|予約/i,['clock','Time','Task']],[/summary|summar|要約/i,['merge','Docs','Notes','Brief']]])if(test.test(s))return pic;return ['flow','Ask','Skill','Result']} const picture=r=>'<div class="art">'+AtlasDiagrams.svg(r.pic||diagram(r),{on:true})+'</div>'
-function breakdown(r){return Object.keys(engines).filter(a=>agent=='all'||agent==a).map(a=>engines[a]+' '+(r.sums[a]||'—')).join(' · ')}
+function breakdown(r){return Object.keys(engines).filter(a=>agent=='all'||agent==a).map(a=>engines[a]+' '+(r.sums[a]??'—')).join(' · ')}
 function detail(r){
- $('article').innerHTML='<h2>'+dual(r.name,r.jp)+'</h2>'+picture(r)+(data.demo?'':'<small>Suggested diagram / 説明から推定した図解</small>')+'<h3>'+dual((r.n||'—')+' requests',(r.n||'—')+' 件の依頼')+'</h3>'+breakdown(r)+r.items.map(x=>'<p><b>'+engines[x.agent]+'</b> · '+(origins[x.origin]||origins.unknown)+(x.gone?' · History only / 履歴のみ':'')+'<br>'+dual(x.desc||'No description available.',x.jdesc||(!x.desc?'説明の記録なし':''))+'</p>').join('')
+ $('article').innerHTML='<h2>'+dual(r.name,r.jp)+'</h2>'+picture(r)+(data.demo?'':'<small>Suggested diagram / <span lang="ja">説明から推定した図解</span></small>')+'<h3>'+dual((r.n??'—')+' requests',(r.n??'—')+' 件の依頼')+'</h3>'+breakdown(r)+r.items.map(x=>'<p><b>'+engines[x.agent]+'</b> · '+(origins[x.origin]||origins.unknown)+(x.gone?' · History only / <span lang="ja">履歴のみ</span>':'')+'<br>'+dual(x.desc||'No description available.',x.jdesc||(!x.desc?'説明の記録なし':''))+'</p>').join('')
  $('dialog').showModal();$('dialog').scrollTop=0
 }
 function render(){
@@ -63,8 +63,8 @@ function render(){
  const map=new Map(),o=$('#origin').value,q=$('#q').value.toLowerCase().trim()
  for(const x of data.rows){
   if((agent!='all'&&x.agent!=agent)||(o!='all'&&o!=x.origin))continue
-  if(!map.has(x.name))map.set(x.name,{...x,n:0,sums:{},items:[]})
-  const r=map.get(x.name);r.items.push(x);r.n+=x.count||0;r.sums[x.agent]=(r.sums[x.agent]||0)+(x.count||0)
+  if(!map.has(x.name))map.set(x.name,{...x,n:null,sums:{},items:[]})
+  const r=map.get(x.name);for(const field of ['jp','desc','jdesc','pic'])if(x[field]&&(!r[field]||(r.gone&&!x.gone)))r[field]=x[field];if(!x.gone)r.gone=false;r.items.push(x);if(x.count!=null){r.n=(r.n??0)+x.count;r.sums[x.agent]=(r.sums[x.agent]||0)+x.count}
  }
  const all=[...map.values()].filter(r=>!ranked||r.n).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name))
  const list=all.filter(r=>r.items.some(x=>[x.name,x.jp,x.desc,x.jdesc].join(' ').toLowerCase().includes(q)))
@@ -73,10 +73,10 @@ function render(){
  const subset=list.slice(page*24,page*24+24)
  $('main').innerHTML=subset.map(r=>{
   const name=dual(r.name,r.jp),source=new Set(r.items.map(x=>x.origin)).size>1?'Mixed / 複数':origins[r.origin]||origins.unknown
-  return ranked?'<button class="rank"><b>#'+(all.findIndex(x=>x.n==r.n)+1)+'</b><span><strong>'+name+'</strong><em style="width:'+100*r.n/all[0].n+'%"></em><small>'+breakdown(r)+'</small></span><b>'+r.n+'</b></button>':'<button class="card"><div class="line"><b>'+(r.n||'—')+' requests / 依頼</b><span>'+source+'</span></div>'+picture(r)+'<strong>'+name+'</strong><span class="hint">'+dual((r.desc||r.name).slice(0,90),r.jdesc)+'</span></button>'
+  return ranked?'<button class="rank"><b>#'+(all.findIndex(x=>x.n==r.n)+1)+'</b><span><strong>'+name+'</strong><em style="width:'+100*r.n/all[0].n+'%"></em><small>'+breakdown(r)+'</small></span><b>'+r.n+'</b></button>':'<button class="card"><div class="line"><b>'+(r.n??'—')+' requests / <span lang="ja">依頼</span></b><span>'+source.replace(/ (自作|公式|その他|不明|複数)$/,' <span lang="ja">$1</span>')+'</span></div>'+picture(r)+'<strong>'+name+'</strong><span class="hint" dir="auto">'+dual(!r.desc?'No description available.':r.desc.length>90?r.desc.slice(0,90)+'…':r.desc,r.jdesc||(!r.desc?'説明の記録なし':''))+'</span></button>'
  }).join('')
  document.querySelectorAll('main button').forEach((b,i)=>b.onclick=()=>detail(subset[i]))
- $('#pages').innerHTML=(page?'<button id="prev">← Back / 前</button>':'')+(list.length>(page+1)*24?'<button id="next">Next / 次 →</button>':'')
+ $('#pages').innerHTML=(page?'<button id="prev">← Back / <span lang="ja">前</span></button>':'')+(list.length>(page+1)*24?'<button id="next">Next / <span lang="ja">次 →</span></button>':'')
  for(let [id,d] of [['#prev',-1],['#next',1]])if($(id))$(id).onclick=()=>{page+=d;render();$('#status').scrollIntoView()}
  stop=AtlasDiagrams.watch($('main'))
 }

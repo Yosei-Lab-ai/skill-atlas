@@ -111,7 +111,8 @@ def read_agent(ad, home: Path, cache: Cache, zstd: C.Zstd, log):
                 continue
             except Exception as e:  # damaged file; the libraries raise different types
                 bad["open_failed"] += 1
-                log("  one %s file could not be read: %s" % (ad.ID, type(e).__name__))
+                if bad["open_failed"] == 1:  # the total is in the coverage
+                    log("  %s: a history file could not be read: %s" % (ad.ID, type(e).__name__))
                 continue
             finally:
                 if fh is not None:

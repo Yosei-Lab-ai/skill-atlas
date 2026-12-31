@@ -45,6 +45,18 @@ Extract a fresh ZIP. Copy the entire extracted folder to **one** location below 
 
 ## Make your own guide / 自分の図鑑を作る
 
+**Ask your AI.** Paste this into Claude Code, Codex or AGY. It reads the AI history on your device and takes a few minutes.
+
+**AIに頼む場合**は、次の文をClaude Code、Codex、AGYのどれかに貼り付けます。端末にあるAIの履歴を読み、数分で作ります。
+
+```text
+https://github.com/Yosei-Lab-ai/skill-atlas
+Read SKILL.md, then make my own skill guide from the AI history on this device.
+SKILL.mdを読んで、この端末にあるAIの履歴から私のスキル図鑑を作ってください。
+```
+
+**Do it yourself / 自分で実行する場合**
+
 Download and extract the ZIP. In the extracted folder, run the command below with Python 3.11 or newer. Python 3.14 is recommended for compressed history. No API key or package installation is needed.
 
 ZIPを展開し、展開したフォルダーで下のコマンドを実行します。Python 3.11以上が必要です。圧縮履歴を読む場合は3.14を推奨します。APIキーや追加パッケージは不要です。
@@ -67,9 +79,9 @@ Open the HTML file printed by the command in a browser. Run again to refresh it.
 python3 scripts/atlas.py --year 2026 --own my-skill
 ```
 
-For a quick AGY-only check, run `python3 scripts/atlas.py --agents agy` (Windows: `py -3 scripts/atlas.py --agents agy`). Use `--agents claude,codex` for two agents or omit the flag for all three. Subset reports get a separate filename. Progress is on by default. Use `--quiet` to print just the report path.
+For a quick AGY-only check, run `python3 scripts/atlas.py --agents agy` (Windows: `py -3 scripts/atlas.py --agents agy`). Use `--agents claude,codex` for two agents or omit the flag for all three. Subset reports get a separate filename. Progress and the five most used skills per agent are shown by default. Use `--quiet` to print just the report path.
 
-AGYだけ試すには、上のコマンドに `--agents agy` を付けます。2つなら `--agents claude,codex`、指定なしなら3つすべてを集計します。対象を絞ったレポートは別名で保存します。通常は進捗を表示し、`--quiet` を付けると出力先だけを表示します。
+AGYだけ試すには、上のコマンドに `--agents agy` を付けます。2つなら `--agents claude,codex`、指定なしなら3つすべてを集計します。対象を絞ったレポートは別名で保存します。通常は進捗とAIごとの上位5件を表示し、`--quiet` を付けると出力先だけを表示します。
 
 The first run reads the selected history. Subsequent runs reuse per-agent records in `private/cache/` when file size, modification time and reader version match. This cache includes skill names and activity times. Keep it local. Removing only this cache forces a fresh scan on the next run.
 
@@ -90,9 +102,9 @@ AGYの手元追加分に作者や配布元の根拠がない場合は「自作�
 
 ## Privacy / プライバシー
 
-The local generator reads agent settings, skill metadata and history under `~/.codex`, `~/.agents/skills`, `~/.claude` and `~/.gemini`. It processes these locally. Reports include skill names, descriptions in their original language and usage statistics. Diagrams are suggestions based on keywords. Keep the generated `private/` folder to yourself.
+The local generator reads agent settings, skill metadata and history under `~/.codex`, `~/.agents/skills`, `~/.claude` and `~/.gemini`. To tell who made a skill, it also compares the name and email in `~/.gitconfig` and the Git settings of folders that hold skills. The report does not include that name or email. It processes these locally. Reports include skill names, descriptions in their original language and usage statistics. Diagrams are suggestions based on keywords. Keep the generated `private/` folder to yourself.
 
-端末内の上記フォルダーからAIの設定、スキル情報、履歴を読み、端末内で集計します。個人用レポートにはスキル名、原文の説明、利用統計が含まれます。図解はキーワードから推定します。生成された `private/` フォルダーは公開しないでください。
+端末内の上記フォルダーからAIの設定、スキル情報、履歴を読み、端末内で集計します。スキルの作者を見分けるため、`~/.gitconfig` の名前とメールアドレス、スキルがあるフォルダーのGit設定も照合に使います。この名前とメールアドレスはレポートに載せません。個人用レポートにはスキル名、原文の説明、利用統計が含まれます。図解はキーワードから推定します。生成された `private/` フォルダーは公開しないでください。
 
 ## Development / 開発
 

@@ -21,35 +21,37 @@ def base(home: Path) -> Path:
     return home / ".gemini"
 
 
+def roots(home: Path) -> list:
+    """The desktop app, the command line version and the IDE each keep their own folder."""
+    return [d for d in (base(home) / n for n in ("antigravity", "antigravity-cli", "antigravity-ide")) if d.is_dir()]
+
+
 def found(home: Path) -> bool:
     root = base(home)
-    return any((root / name).exists() for name in
-               ("antigravity", "config/skills.json", "config/skills", "skills", "config/plugins"))
+    return bool(roots(home)) or any((root / name).exists() for name in
+                                    ("config/skills.json", "config/skills", "skills", "config/plugins"))
 
 
 def sources(home: Path):
     """One conversation counts as one file. Undecoded stores count only when no transcript exists for them."""
-    root = base(home) / "antigravity"
-    out, bad, brains = [], {}, set()
-    conv = {}
-    try:
-        for p in (root / "conversations").iterdir():
-            if p.suffix in (".pb", ".db"):
-                conv[p.stem] = p
-    except OSError:
-        pass
-    for d in subdirs(root / "brain"):
-        logs = d / ".system_generated" / "logs"
-        f = next((logs / n for n in ("transcript_full.jsonl", "transcript.jsonl") if (logs / n).is_file()), None)
-        if f:
-            out.append((f, "transcript"))
-            brains.add(d.name)
-        elif d.name not in conv:
-            bad["no_transcript"] = bad.get("no_transcript", 0) + 1
-    n = sum(1 for s in conv if s not in brains)
-    if n:
-        bad["unsupported_format"] = n
-    return out, bad
+    out, brains, conv, empty = [], set(), set(), set()
+    for root in roots(home):
+        try:
+            conv |= {p.stem for p in (root / "conversations").iterdir() if p.suffix in (".pb", ".db")}
+        except OSError:
+            pass
+        for d in subdirs(root / "brain"):
+            if d.name in brains:
+                continue
+            logs = d / ".system_generated" / "logs"
+            f = next((logs / n for n in ("transcript_full.jsonl", "transcript.jsonl") if (logs / n).is_file()), None)
+            if f:
+                out.append((f, "transcript"))
+                brains.add(d.name)
+            else:
+                empty.add(d.name)
+    counts = {"no_transcript": len(empty - brains - conv), "unsupported_format": len(conv - brains)}
+    return out, {k: n for k, n in counts.items() if n}
 
 
 def parse(fh, path: Path, how: str) -> dict:
@@ -105,7 +107,7 @@ def parse(fh, path: Path, how: str) -> dict:
 # ---------------------------------------------------------------- installed
 def installed(home: Path, assets: Path) -> list:
     b = base(home)
-    out = skills_in(b / "antigravity" / "builtin" / "skills", "builtin")
+    out = [e for r in roots(home) for e in skills_in(r / "builtin" / "skills", "builtin")]
     for d in (b / "config" / "skills", b / "skills", b / "antigravity" / "skills"):
         out += skills_in(d, "user")
     conf = (read_json(b / "config" / "config.json", {}) or {}).get("plugins") or {}

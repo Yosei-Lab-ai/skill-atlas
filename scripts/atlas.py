@@ -5,10 +5,36 @@ import re
 import datetime
 import json
 from pathlib import Path
+import sys
 import tempfile
+
+if sys.version_info < (3, 11):
+    raise SystemExit("Python 3.11 or newer is needed (3.14 recommended). This is %d.%d. / Python 3.11以上が必要です"
+                     "（3.14を推奨）。今のPythonは%d.%dです。\nWindows: py --list" % (sys.version_info[:2] * 2))
 import collect
 
 ROOT = Path(__file__).resolve().parents[1]
+NAMES = {"codex": "Codex", "claude": "Claude Code", "agy": "AGY"}
+
+
+def check_read(agents, quiet):
+    """Say why files were skipped. Stop when every one was refused, so that an empty report never looks real."""
+    refused = read = 0
+    for a in agents:
+        why = {u["reason"]: u["count"] for u in a["coverage"]["unreadable"]}
+        read += a["coverage"]["files_read"]
+        refused += why.get("open_failed", 0)
+        for reason, text in [("open_failed", "history files could not be opened / 開けなかった履歴ファイル"),
+                             ("zstd_missing", "history files are compressed. Use Python 3.14. / "
+                                              "圧縮された履歴ファイル。Python 3.14で読めます。"),
+                             ("unsupported_format", "conversations are in an unsupported format / 未対応の形式の会話")]:
+            if why.get(reason) and not quiet:
+                print("  %s: %d %s" % (NAMES[a["id"]], why[reason], text))
+    if refused and not read:
+        raise SystemExit("No report was made: none of the history files could be opened. If an AI agent ran this in a "
+                         "sandbox, ask the user for permission and run it outside the sandbox.\n"
+                         "履歴ファイルを1件も開けなかったため、図鑑を作りませんでした。AIがサンドボックス（制限された環境）の中で"
+                         "実行した場合は、利用者の許可を得て、その外で実行してください。")
 
 
 def validate(data):
@@ -48,6 +74,7 @@ def scan(home, year, own, agents="claude,codex,agy", quiet=False, *, private=Non
         if rc:
             raise SystemExit(rc)
         result = json.loads((Path(folder) / "collected.json").read_text(encoding="utf-8"))
+    check_read(result["agents"], quiet)
     rows = []
     for s in result["skills"]:
         if s["kind"] != "skill":
@@ -91,7 +118,20 @@ def compare_inventory(data, cache):
     return snapshots
 
 
+def top(data, n=5):
+    """The first lines of each ranking, so that an AI agent can answer without opening the page."""
+    lines = ["Requests that used each skill, by agent | スキルを使った依頼数（AI別の上位）"]
+    for agent in data["coverage"]:
+        used = sorted((r for r in data["rows"] if r["agent"] == agent and r["count"]),
+                      key=lambda r: (-r["count"], r["name"]))
+        lines.append("  %s: %s" % (NAMES[agent], ", ".join("%s %d" % (r["name"], r["count"]) for r in used[:n])
+                                   or "no record / 記録なし"))
+    return lines
+
+
 def main():
+    for stream in (sys.stdout, sys.stderr):  # a Windows code page may lack some of the characters
+        stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--year", type=int, default=datetime.date.today().year)
     parser.add_argument("--home", type=Path, default=Path.home())
@@ -123,6 +163,8 @@ def main():
         collect.write_atomic(out, generate(data))
         for path, snapshot in snapshots.items():
             collect.write_atomic(path, json.dumps(snapshot, ensure_ascii=False))
+        if not args.quiet:
+            print("\n".join(top(data)))
     print("Open in your browser / ブラウザーで開く", out)
 
 

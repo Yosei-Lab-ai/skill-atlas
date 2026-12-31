@@ -1,8 +1,12 @@
 """Offline acceptance test / 架空の記録で集計と公開デモを検証する。"""
 from pathlib import Path
+import os
+import shutil
+import subprocess
+import sys
 import tempfile
 import json
-from atlas import generate, scan, compare_inventory, ROOT
+from atlas import generate, scan, compare_inventory, top, ROOT
 
 sample = json.loads((ROOT / "assets/sample.json").read_text(encoding="utf-8"))
 assert sample["demo"] is True
@@ -49,6 +53,7 @@ with tempfile.TemporaryDirectory() as tmp:
     counts = {r["agent"]: r["count"] for r in data["rows"] if r["name"] == "alpha"}
     assert counts["codex"] == 2, counts
     assert counts["claude"] is None, counts
+    assert "  Codex: alpha 2" in top(data) and "  AGY: no record / 記録なし" in top(data)
     assert not any(r["count"] for r in run(2025, [])["rows"])
     assert "private-phrase" not in generate(data)
     data["rows"][0]["desc"] = "</script><script>bad()"
@@ -113,5 +118,38 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "private-phrase" not in cache.read_text(encoding="utf-8")
     assert run(2026, [], "codex") == fresh
     assert not list((home / "private").glob("*/collected.json"))
+with tempfile.TemporaryDirectory() as tmp:  # only the command line version of AGY, then a copy in the app's folder
+    home = Path(tmp)
+    lines = [dict(type="USER_INPUT", source="USER_EXPLICIT", content="<USER_REQUEST>hi</USER_REQUEST>"),
+             dict(type="PLANNER_RESPONSE", source="MODEL", tool_calls=[
+                 dict(name="view_file", args=dict(AbsolutePath="/u/.gemini/skills/beta/SKILL.md"))])]
+    text = "\n".join(json.dumps(dict(x, step_index=i, created_at="2026-05-01T09:00:00Z"))
+                     for i, x in enumerate(lines)) + "\n"
+    for app in ["antigravity-cli", "antigravity"]:
+        history = home / ".gemini" / app / "brain/c1/.system_generated/logs/transcript.jsonl"
+        history.parent.mkdir(parents=True)
+        history.write_text(text, encoding="utf-8")
+        data = scan(home, 2026, [], quiet=True, private=home / "private")
+        assert [(r["name"], r["count"]) for r in data["rows"]] == [("beta", 1)], data
+        assert data["coverage"]["agy"] == [1, 1], data
+    from adapters import agy as reader
+    for agents in ["agy", "claude,codex,agy"]:  # a sandbox that hides the history must not end in an empty report
+        with patch.object(reader, "parse", side_effect=PermissionError):
+            try:
+                scan(home, 2026, [], agents, quiet=True, private=home / agents)
+            except SystemExit as e:
+                assert "none of the history files" in str(e)
+            else:
+                raise AssertionError("Empty report accepted")
+with tempfile.TemporaryDirectory() as tmp:  # run a copy, so that a real report in private/ is never replaced
+    for name in ["scripts", "assets"]:
+        shutil.copytree(ROOT / name, Path(tmp) / name)
+    def command(*args):
+        return subprocess.run([sys.executable, str(Path(tmp) / "scripts/atlas.py"), "--home", tmp, *args],
+                              capture_output=True, env=dict(os.environ, PYTHONIOENCODING="cp1252"))
+    for args, lines in [([], 5), (["--quiet"], 1)]:  # an English Windows console cannot show the Japanese text
+        result = command(*args)
+        assert result.returncode == 0, result.stderr
+        assert len(result.stdout.splitlines()) == lines, result.stdout
 print("Atlas tests passed / 集計とデモの検証に合格")
 
